@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AE Co-Pilot · Corti GTM Engineer Challenge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* Palette inspired by corti.ai: near-black, white/greys, lime accent, mono labels. */
+  :root {
+    --ink: #191919; --ink-2: #333; --muted: #666; --faint: #b3b3b3; --line: #eee; --line-2: #0000001a;
+    --bg: #fafafa; --panel: #fff; --tint: #f4f4f4; --accent: #b8f818;
+    --ok: #166534; --ok-bg: #dcfce7; --warn: #854d0e; --warn-bg: #fef3c7; --bad: #991b1b; --bad-bg: #fee2e2;
+    --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace; --sans: Inter, system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.5 var(--sans); color: var(--ink); background: var(--bg);
+    background-image: radial-gradient(circle, #19191914 1px, transparent 1px); background-size: 16px 16px; display: flex; flex-direction: column; }
+  header { background: var(--ink); color: #fafafa; display: flex; align-items: center; gap: 16px; padding: 12px 20px; }
+  header .title { font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  header .logo { height: 22px; filter: invert(1); display: block; }
+  header .sep { width: 1px; height: 20px; background: #444; }
+  header .tag { font: 11px var(--mono); color: var(--faint); border: 1px solid #444; border-radius: 999px; padding: 1px 8px; font-weight: 400; }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  header .meta { font: 12px var(--mono); color: var(--faint); }
+  header .spacer { flex: 1; }
+  header label { font: 12px var(--mono); color: var(--faint); }
+  select { font: 13px var(--sans); padding: 6px 10px; border-radius: 8px; border: 1px solid #444; background: #222; color: #fafafa; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(360px, 440px) 1fr; gap: 16px; padding: 16px; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; display: flex; flex-direction: column; min-height: 0; }
+  .panel h2 { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .scroll { overflow-y: auto; flex: 1; padding: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s, box-shadow .15s; background: #fff; }
+  .card:hover { border-color: var(--ink); box-shadow: 0 2px 0 var(--accent); }
+  .card .top { display: flex; align-items: baseline; gap: 8px; }
+  .card .rank { font: 500 12px var(--mono); color: var(--muted); min-width: 22px; }
+  .card .name { font-weight: 600; flex: 1; }
+  .card .money { font: 500 13px var(--mono); }
+  .card .sub { font: 12px var(--mono); color: var(--muted); margin: 2px 0 8px 30px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 30px; }
+  .chip { font: 500 11px var(--mono); padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--ink-2); white-space: nowrap; }
+  .chip.cat { background: var(--ink); color: #fafafa; }
+  .chip.high { background: var(--ok-bg); color: var(--ok); } .chip.medium { background: var(--warn-bg); color: var(--warn); } .chip.low { background: var(--bad-bg); color: var(--bad); }
+  .chip.team { background: var(--accent); color: var(--ink); border: 1px solid var(--ink); }
+  .card.teamtop { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--accent); }
+  .chip.flag { background: #fff; border: 1px dashed var(--bad); color: var(--bad); }
+  .why { margin: 8px 0 0 30px; font-size: 13px; color: var(--ink-2); }
+  .row { display: flex; align-items: center; gap: 10px; margin: 8px 0 0 30px; }
+  .action { font-size: 12.5px; color: var(--muted); flex: 1; }
+  .spark { flex: none; }
+  .chat { display: flex; flex-direction: column; min-height: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 86%; padding: 12px 14px; border-radius: 14px; }
+  .msg.user { align-self: flex-end; background: var(--ink); color: #fafafa; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line-2); border-bottom-left-radius: 4px; }
+  .msg.bot p { margin: 0 0 8px; } .msg.bot p:last-child { margin-bottom: 0; }
+  .msg.bot ul { margin: 4px 0 8px; padding-left: 20px; } .msg.bot li { margin: 2px 0; }
+  .msg.bot h3, .msg.bot h4 { margin: 10px 0 4px; font-size: 14px; }
+  .msg.bot code { font: 12px var(--mono); background: var(--tint); padding: 1px 4px; border-radius: 4px; }
+  .msg.bot strong { font-weight: 600; }
+  .foot { font: 11px var(--mono); color: var(--faint); margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .thinking { align-self: flex-start; font: 12px var(--mono); color: var(--muted); display: flex; gap: 8px; align-items: center; }
+  .thinking .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { opacity: .3 } to { opacity: 1 } }
+  .proposal { margin-top: 10px; padding: 10px; border: 1px solid var(--ink); border-radius: 10px; background: var(--tint); font-size: 13px; }
+  .proposal button { margin-top: 8px; margin-right: 6px; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 10px; }
+  .suggest button, .proposal button { font: 12px var(--sans); border: 1px solid var(--line-2); background: #fff; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .suggest button:hover { border-color: var(--ink); }
+  .proposal button.primary { background: var(--accent); border-color: var(--ink); font-weight: 600; }
+  form { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+  input[type=text] { flex: 1; font: 14px var(--sans); padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 10px; outline: none; }
+  input[type=text]:focus { border-color: var(--ink); box-shadow: 0 0 0 3px #b8f81855; }
+  form button { font: 600 14px var(--sans); background: var(--ink); color: #fafafa; border: 0; border-radius: 10px; padding: 0 18px; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+  .chat { min-width: 0; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; grid-template-rows: 42vh 1fr; }
+    header { flex-wrap: wrap; gap: 8px 16px; }
+    .msg { max-width: 100%; }
+  }
+  .legend summary { cursor: pointer; font-weight: 500; color: var(--ink); }
+  .legend p { font: 12px/1.5 var(--sans); color: var(--ink-2); margin: 6px 0 0; }
+  .legend { font: 11px var(--mono); color: var(--muted); padding: 8px 16px 12px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <!-- Logo is loaded from corti.ai (not copied into this repo); this is a candidate's challenge submission, not an official Corti product. -->
+    <img class="logo" src="https://corti.ai/corti-logo.svg" alt="Corti" onerror="this.remove()" />
+    <span class="sep"></span><span class="dot"></span>AE Co-Pilot
+    <span class="tag">GTM Engineer challenge</span>
+  </div>
+  <div class="meta" id="meta">loading…</div>
+  <div class="spacer"></div>
+  <label for="owner">VIEW</label>
+  <select id="owner"><option value="">Whole book (all AEs)</option></select>
+</header>
+<main>
+  <section class="panel">
+    <h2><span>Needs attention</span><span id="count"></span></h2>
+    <div class="scroll" id="cards"></div>
+    <details class="legend"><summary>How the ranking works</summary>
+      <p><b>Priority = value × urgency × signal strength × weight.</b> Value = money at stake (contract for customers, deal for open opportunities), on a log scale so one huge deal doesn't drown everything. Urgency = how soon it bites (≤14 days ×2 … 90+ days ×1). Strength = points for each warning sign found (e.g. negative meeting 3, usage down ≥35% 3, open deal with no real usage 3, overdue tasks 1 each). Weight follows our priority order: keep paying customers (churn ×1.3) › deals closest to money (×1.2) › expansion (×1.0) › hidden pipeline (×0.9).</p>
+      <p><b>Confidence</b>: high = several strong signs, or CRM and product data agree · medium = one system only, or the usage match is by company name · low = weak signs only, or a duplicate/uncertain match. ★ Team top 10 = also in the whole company's top 10 this week. Sparkline = 13 weeks of production usage. Data as of 2025-03-14.</p>
+    </details>
+  </section>
+  <section class="panel chat">
+    <h2><span>Ask anything about the book</span><span id="model"></span></h2>
+    <div id="log"></div>
+    <div class="suggest" id="suggest"></div>
+    <form id="form"><input type="text" id="q" placeholder="e.g. Which deals closing this month look shaky?" autocomplete="off" /><button id="send">Ask</button></form>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const state = { owner: "", history: [], focus: [], busy: false };
+const SUGGEST = ["What should I focus on today?", "Who is at risk of churning, and why?", "Which deals closing soon look shaky?", "Where can I expand?", "What happened last week?", "Who's using us but isn't in the pipeline?", "Any duplicate or unreliable data I should know about?", "Top 3 per AE"];
+const money = (v) => v == null ? "n/a" : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${Math.round(v / 1e3)}k`;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function md(text) { // tiny, safe markdown: escape first, then bold/italic/code/headings/lists
+  const lines = esc(text).split("\n"); let html = "", list = false;
+  const inline = (s) => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+  for (const raw of lines) {
+    const l = raw.trimEnd();
+    const li = l.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)/);
+    if (li) { if (!list) { html += "<ul>"; list = true; } html += `<li>${inline(li[1])}</li>`; continue; }
+    if (list) { html += "</ul>"; list = false; }
+    const h = l.match(/^#{1,4}\s+(.*)/);
+    if (h) html += `<h4>${inline(h[1])}</h4>`; else if (l.trim()) html += `<p>${inline(l)}</p>`;
+  }
+  return html + (list ? "</ul>" : "");
+}
+
+function spark(w) {
+  const W = 90, H = 26, max = Math.max(...w, 1);
+  const pts = w.map((v, i) => `${(i / (w.length - 1)) * W},${H - 2 - (v / max) * (H - 4)}`).join(" ");
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="#191919" stroke-width="1.5" points="${pts}"/><circle cx="${W}" cy="${H - 2 - (w.at(-1) / max) * (H - 4)}" r="2.5" fill="#b8f818" stroke="#191919" stroke-width="1"/></svg>`;
+}
+
+async function loadCards() {
+  const cards = await (await fetch(`/api/cards?owner=${encodeURIComponent(state.owner)}`)).json();
+  $("#count").textContent = state.owner || "all AEs";
+  $("#cards").innerHTML = cards.map((c, i) => `
+    <div class="card${state.owner && c.teamRank <= 10 ? " teamtop" : ""}" data-name="${esc(c.name)}">
+      <div class="top"><span class="rank">#${i + 1}</span><span class="name">${esc(c.name)}</span><span class="money">${money(c.value)}</span></div>
+      <div class="sub">${esc(c.owner)} · ${esc(c.stage)} · score ${c.score}</div>
+      <div class="chips">${state.owner && c.teamRank <= 10 ? `<span class="chip team" title="Also in the whole team's top 10 this week">★ Team top 10 · #${c.teamRank}</span>` : ""}<span class="chip cat">${esc(c.leadLabel)}</span><span class="chip ${c.confidence}" title="${esc(c.confidenceWhy)}">${c.confidence} confidence</span>${c.flags.map((f) => `<span class="chip flag">${esc(f)}</span>`).join("")}</div>
+      <div class="why">${c.why.map(esc).join(" · ")}</div>
+      <div class="row"><span class="action">→ ${esc(c.action)}</span>${c.weekly.some((x) => x) ? spark(c.weekly) : '<span class="chip">no prod usage</span>'}</div>
+    </div>`).join("");
+  document.querySelectorAll(".card").forEach((el) => el.onclick = () => ask(`Tell me about ${el.dataset.name}: what's going on and what should I do?`));
+}
+
+function addMsg(role, html) { const d = document.createElement("div"); d.className = `msg ${role}`; d.innerHTML = html; $("#log").appendChild(d); $("#log").scrollTop = 1e9; return d; }
+
+async function ask(text) {
+  if (state.busy || !text.trim()) return;
+  state.busy = true; $("#send").disabled = true;
+  addMsg("user", esc(text));
+  const t = document.createElement("div"); t.className = "thinking"; t.innerHTML = '<span class="dot"></span>Pulling the facts and asking Corti…'; $("#log").appendChild(t); $("#log").scrollTop = 1e9;
+  const t0 = Date.now();
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: text, history: state.history, owner: state.owner || null, focus: state.focus }) });
+    const res = await r.json();
+    t.remove();
+    if (res.error) { addMsg("bot", `<p>Sorry, something went wrong: ${esc(res.error)}</p>`); return; }
+    state.history.push({ role: "user", content: text }, { role: "assistant", content: res.reply });
+    state.focus = res.focus || [];
+    const el = addMsg("bot", md(res.reply) + `<div class="foot">views: ${esc(res.route.intents.join(", "))}${res.route.owner ? ` · AE ${esc(res.route.owner)}` : ""} · ${Math.round(res.contextChars / 1000)}k chars of facts · ${esc(res.model)} · ${((Date.now() - t0) / 1000).toFixed(1)}s</div>`);
+    if (res.proposal) {
+      const p = res.proposal, box = document.createElement("div"); box.className = "proposal";
+      box.innerHTML = `<strong>Save ${p.kind} to CRM?</strong><br>${esc(p.accountName)}: “${esc(p.text)}”${p.dueDate ? ` (due ${esc(p.dueDate)})` : ""}<br><button class="primary">Confirm</button><button>Cancel</button>`;
+      const [ok, no] = box.querySelectorAll("button");
+      ok.onclick = async () => { ok.disabled = no.disabled = true; const s = await (await fetch("/api/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(p) })).json(); box.innerHTML = s.ok ? `✓ Saved ${p.kind} to the CRM for ${esc(p.accountName)}.` : `Could not save: ${esc(s.error)}`; if (s.ok) loadCards(); };
+      no.onclick = () => { box.innerHTML = "Cancelled - nothing was saved."; };
+      el.appendChild(box);
+    }
+  } catch (e) { t.remove(); addMsg("bot", `<p>Sorry, the request failed: ${esc(e.message)}</p>`); }
+  finally { state.busy = false; $("#send").disabled = false; $("#q").focus(); }
+}
+
+$("#form").onsubmit = (e) => { e.preventDefault(); const v = $("#q").value; $("#q").value = ""; ask(v); };
+$("#owner").onchange = () => { state.owner = $("#owner").value; state.focus = []; loadCards(); ask(state.owner ? `I'm ${state.owner}. What should I focus on today?` : "What should I focus on today across the team?"); };
+$("#suggest").innerHTML = SUGGEST.map((s) => `<button>${esc(s)}</button>`).join("");
+document.querySelectorAll("#suggest button").forEach((b) => b.onclick = () => ask(b.textContent));
+
+(async () => {
+  const m = await (await fetch("/api/meta")).json();
+  $("#meta").textContent = `data as of ${m.today} · ${m.accounts} accounts · ${m.owners.length} AEs`;
+  $("#model").textContent = m.model;
+  $("#owner").innerHTML += m.owners.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+  await loadCards();
+  ask("What should I focus on today?");
+})();
+</script>
+</body>
+</html>
