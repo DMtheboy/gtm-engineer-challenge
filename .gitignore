@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# SQLite transient files
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Node
+*.log
+npm-debug.log*
+
+# Editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local secrets
+.env.local
+out/
+
+# Challenge data: the analytics DB is 537 MB (over GitHub's 100 MB limit) and is supplied with the challenge.
+# The small CRM seed DB is committed so the mock CRM runs; derived exports are rebuilt by explore/ scripts.
+data/analytics/
+data/csv/
+data/*.xlsx
